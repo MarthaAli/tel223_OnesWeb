@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chukuta Alerta — Reportes Urbanos</title>
+  <link rel="stylesheet" href="css/estilos.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR IZQUIERDO -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <span class="brand-light">CHUKUTA</span>
+            <span class="brand-dark">ALERTA</span>
+          </div>
+          <p class="sidebar-sub">Portal Municipal</p>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="dashboard.html" class="nav-item">
+            <i data-lucide="home"></i> Dashboard
+          </a>
+          <a href="reportes.html" class="nav-item active">
+            <i data-lucide="clipboard-list"></i> Reportes Urbanos
+          </a>
+          <a href="zonas.html" class="nav-item">
+            <i data-lucide="alert-triangle"></i> Zonas de Riesgo
+          </a>
+        </nav>
+      </div>
+
+      <button type="button" id="btn-logout" class="btn-logout">
+        <i data-lucide="log-out"></i> Cerrar Sesión
+      </button>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <h1 class="page-title">Reportes Urbanos</h1>
+          <p class="page-subtitle">Gestión y seguimiento de incidencias de infraestructura</p>
+        </div>
+        <div class="user-badge">
+          <i data-lucide="user"></i> Operador / Supervisor
+        </div>
+      </header>
+
+      <!-- 4 TARJETAS MÉTRICAS -->
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-icon blue"><i data-lucide="clipboard-list"></i></div>
+          <div>
+            <p class="kpi-label">Total Reportes</p>
+            <p id="kpi-total" class="kpi-value">29</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon amber"><i data-lucide="clock"></i></div>
+          <div>
+            <p class="kpi-label">Pendientes</p>
+            <p id="kpi-pend" class="kpi-value">5</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon blue"><i data-lucide="wrench"></i></div>
+          <div>
+            <p class="kpi-label">En atención</p>
+            <p id="kpi-aten" class="kpi-value">5</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon green"><i data-lucide="check-circle-2"></i></div>
+          <div>
+            <p class="kpi-label">Atendidos</p>
+            <p id="kpi-listos" class="kpi-value">19</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+      <section class="card filters-card">
+        <div class="filter-field">
+          <label for="filtro-busqueda">Buscar reporte</label>
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" id="filtro-busqueda" placeholder="Buscar por ID, descripción o ubicación" />
+          </div>
+        </div>
+
+        <div class="filter-field">
+          <label for="filtro-categoria">Categoría</label>
+          <select id="filtro-categoria">
+            <option value="">Todas</option>
+            <option value="Alumbrado">Alumbrado</option>
+            <option value="Vías">Vías</option>
+            <option value="Limpieza">Limpieza</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="filtro-estado">Estado</label>
+          <select id="filtro-estado">
+            <option value="">Todos</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="En atención">En atención</option>
+            <option value="Atendido">Atendido</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="filtro-zona">Zona</label>
+          <select id="filtro-zona">
+            <option value="">Todas</option>
+            <option value="Miraflores">Miraflores</option>
+            <option value="San Antonio">San Antonio</option>
+            <option value="Max Paredes">Max Paredes</option>
+            <option value="Villa Victoria">Villa Victoria</option>
+            <option value="Mariscal Santa Cruz">Mariscal Santa Cruz</option>
+            <option value="Obrajes">Obrajes</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- TABLA DE REPORTES -->
+      <section class="card">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Categoría</th>
+                <th>Descripción</th>
+                <th>Ubicación</th>
+                <th>Fecha</th>
+                <th>Estados</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tabla-reportes-body"></tbody>
+          </table>
+        </div>
+        <p id="contador-reportes" class="table-footer">Mostrando 0 reportes</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- VENTANITA EMERGENTE (MODAL DE DETALLE Y GESTIÓN) -->
+  <dialog id="modal-reporte" class="app-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-titulo" class="modal-title">Detalle del Reporte</h2>
+        <button type="button" id="btn-cerrar-modal" class="modal-close" aria-label="Cerrar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div id="modal-foto" class="modal-photo">
+        <i data-lucide="image"></i>
+        <span>Evidencia fotográfica del reporte</span>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <p class="detail-label">Categoría</p>
+          <p id="modal-categoria">—</p>
+        </div>
+        <div>
+          <p class="detail-label">Zona / Ubicación</p>
+          <p id="modal-ubicacion">—</p>
+        </div>
+        <div>
+          <p class="detail-label">Fecha de envío</p>
+          <p id="modal-fecha">—</p>
+        </div>
+        <div>
+          <p class="detail-label">Contacto ciudadano (Solo Alcaldía)</p>
+          <p id="modal-contacto">—</p>
+        </div>
+      </div>
+
+      <div class="detail-box">
+        <p class="detail-label">Descripción del problema</p>
+        <p id="modal-descripcion">—</p>
+      </div>
+
+      <form id="form-gestion-reporte" class="modal-form">
+        <div class="filter-field">
+          <label for="modal-select-estado">Actualizar estado</label>
+          <select id="modal-select-estado">
+            <option value="Pendiente">Pendiente</option>
+            <option value="En atención">En atención</option>
+            <option value="Atendido">Atendido</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="modal-nota">Observación o área asignada</label>
+          <textarea id="modal-nota" placeholder="Ej. Derivado a cuadrilla de alumbrado público..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-modal" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary" style="padding: 0 20px;">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script> <!-- o reportes.js / zonas.js -->
+  <script src="js/reportes.js"></script>
+</body>
+</html>
+
