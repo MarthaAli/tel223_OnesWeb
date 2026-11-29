@@ -29,6 +29,7 @@ services:
     image: nginx/nginx-unprivileged:stable-alpine
     ports: !override
       - "127.0.0.1:8080:8080"
+      - "10.0.2.15:8080:8080"
     read_only: true
     cap_drop:
       - ALL
