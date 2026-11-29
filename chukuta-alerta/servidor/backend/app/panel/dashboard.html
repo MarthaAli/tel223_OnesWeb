@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chukuta Alerta — Dashboard Municipal</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/estilos.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR IZQUIERDO -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <span class="brand-light">CHUKUTA</span>
+            <span class="brand-dark">ALERTA</span>
+          </div>
+          <p class="sidebar-sub">Portal Municipal</p>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="dashboard.html" class="nav-item active">
+            <i data-lucide="home"></i> Dashboard
+          </a>
+          <a href="reportes.html" class="nav-item">
+            <i data-lucide="clipboard-list"></i> Reportes Urbanos
+          </a>
+          <a href="zonas.html" class="nav-item">
+            <i data-lucide="alert-triangle"></i> Zonas de Riesgo
+          </a>
+        </nav>
+      </div>
+
+      <button type="button" id="btn-logout" class="btn-logout">
+        <i data-lucide="log-out"></i> Cerrar Sesión
+      </button>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <h1 class="page-title">Dashboard Municipal</h1>
+          <p class="page-subtitle">Resumen general de reportes y zonas de riesgo</p>
+        </div>
+        <div class="user-badge">
+          <i data-lucide="user"></i> Operador / Supervisor
+        </div>
+      </header>
+
+      <!-- 4 TARJETAS MÉTRICAS -->
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-icon blue">
+            <i data-lucide="clipboard-list"></i>
+          </div>
+          <div>
+            <p class="kpi-label">Reportes urbanos</p>
+            <p id="kpi-reportes" class="kpi-value">—</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon red">
+            <i data-lucide="alert-triangle"></i>
+          </div>
+          <div>
+            <p class="kpi-label">Zonas de riesgo</p>
+            <p id="kpi-zonas" class="kpi-value">—</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon amber">
+            <i data-lucide="clock"></i>
+          </div>
+          <div>
+            <p class="kpi-label">Pendientes</p>
+            <p id="kpi-pendientes" class="kpi-value">—</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon green">
+            <i data-lucide="check-circle-2"></i>
+          </div>
+          <div>
+            <p class="kpi-label">Atendidos</p>
+            <p id="kpi-atendidos" class="kpi-value">—</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- BLOQUE INFERIOR: MAPA + ZONAS CON MÁS REPORTES -->
+      <section class="dashboard-grid">
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Mapa de incidencias</h2>
+            <div class="pill-group">
+              <button type="button" class="pill-btn">Tipo</button>
+              <button type="button" class="pill-btn">Estado</button>
+            </div>
+          </div>
+          <div id="mapa-dashboard" class="map-box"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Zonas con más reportes</h2>
+          </div>
+
+          <div id="lista-barras-zonas" class="bars-list"></div>
+
+          <div class="bars-legend">
+            <span class="legend-item"><i class="dot red"></i> Zonas Rojas</span>
+            <span class="legend-item"><i class="dot blue"></i> Reportes Urbanos</span>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

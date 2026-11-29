@@ -2,6 +2,8 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    volumes:
+      - chukuta_evidencias:/var/lib/chukuta-evidencias
     env_file:
       - .env.backend
     depends_on:
@@ -29,3 +31,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  chukuta_evidencias:

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chukuta Alerta — Portal de Gestión Municipal</title>
+  <link rel="stylesheet" href="css/estilos.css" />
+</head>
+<body class="login-page">
+  <main class="login-wrapper">
+    <section class="login-card">
+      <header class="login-header">
+        <h1 class="brand-title">
+          <span class="brand-light">CHUKUTA</span>
+          <span class="brand-dark">ALERTA</span>
+        </h1>
+        <p class="brand-subtitle">Portal de Gestión Municipal</p>
+      </header>
+
+      <form id="form-login" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="correo">Correo Institucional</label>
+          <input
+            type="email"
+            id="correo"
+            name="correo"
+            placeholder="operador@lapaz.bo"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="••••••••"
+            required
+          />
+        </div>
+
+        <p id="mensaje-error" class="error-msg" role="alert"></p>
+
+        <button type="submit" id="btn-ingresar" class="btn-primary">
+          Ingresar al panel
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const formLogin = document.getElementById("form-login");
+    const mensajeError = document.getElementById("mensaje-error");
+    const btnIngresar = document.getElementById("btn-ingresar");
+
+    formLogin.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      mensajeError.textContent = "";
+
+      const correo = document.getElementById("correo").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!correo || !password) {
+        mensajeError.textContent = "Por favor, completa tu correo institucional y contraseña.";
+        return;
+      }
+
+      btnIngresar.disabled = true;
+      btnIngresar.textContent = "Ingresando...";
+
+      try {
+        const sesion = await ChukutaAPI.login(correo, password);
+        if (!["operador", "supervisor"].includes(sesion.usuario.rol)) {
+          throw new Error("Esta cuenta no tiene acceso municipal.");
+        }
+        sessionStorage.setItem("municipal_token", sesion.access_token);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        mensajeError.textContent = err.message;
+        btnIngresar.disabled = false;
+        btnIngresar.textContent = "Ingresar al panel";
+      }
+    });
+  </script>
+  <script src="js/api.js"></script>
+
+</body>
+</html>

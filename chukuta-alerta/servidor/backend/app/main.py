@@ -98,3 +98,12 @@ def catalogos():
         "estados_reporte": por_tipo(estados, "REPORTE"),
         "estados_zona_roja": por_tipo(estados, "ZONA_ROJA"),
     }
+
+from .auth_mobile import router as auth_mobile_router
+app.include_router(auth_mobile_router)
+
+from .municipal import instalar as instalar_panel_municipal
+instalar_panel_municipal(app)
+
+from .integrados import router as router_integrados
+app.include_router(router_integrados)

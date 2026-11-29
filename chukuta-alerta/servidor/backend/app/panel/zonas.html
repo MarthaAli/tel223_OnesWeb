@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chukuta Alerta — Zonas de Riesgo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/estilos.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR IZQUIERDO -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <span class="brand-light">CHUKUTA</span>
+            <span class="brand-dark">ALERTA</span>
+          </div>
+          <p class="sidebar-sub">Portal Municipal</p>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="dashboard.html" class="nav-item">
+            <i data-lucide="home"></i> Dashboard
+          </a>
+          <a href="reportes.html" class="nav-item">
+            <i data-lucide="clipboard-list"></i> Reportes Urbanos
+          </a>
+          <a href="zonas.html" class="nav-item active">
+            <i data-lucide="alert-triangle"></i> Zonas de Riesgo
+          </a>
+        </nav>
+      </div>
+
+      <button type="button" id="btn-logout" class="btn-logout">
+        <i data-lucide="log-out"></i> Cerrar Sesión
+      </button>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <h1 class="page-title">Zonas de Riesgo</h1>
+          <p class="page-subtitle">Validación y monitoreo de zonas con mayor incidencia</p>
+        </div>
+        <div class="user-badge">
+          <i data-lucide="user"></i> Operador / Supervisor
+        </div>
+      </header>
+
+      <!-- 4 TARJETAS MÉTRICAS -->
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-icon red"><i data-lucide="alert-triangle"></i></div>
+          <div>
+            <p class="kpi-label">Zonas Registradas</p>
+            <p id="kpi-reg" class="kpi-value">—</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon green"><i data-lucide="check-circle-2"></i></div>
+          <div>
+            <p class="kpi-label">Validadas</p>
+            <p id="kpi-val" class="kpi-value">—</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon amber"><i data-lucide="clock"></i></div>
+          <div>
+            <p class="kpi-label">Pendiente</p>
+            <p id="kpi-rev" class="kpi-value">—</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon blue"><i data-lucide="x-circle"></i></div>
+          <div>
+            <p class="kpi-label">Rechazadas</p>
+            <p id="kpi-rec" class="kpi-value">—</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- BLOQUE INFERIOR DIVIDIDO: MAPA IZQUIERDA + TABLA DERECHA -->
+      <section class="zonas-split">
+        <!-- MAPA CON ZONAS ROJAS -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Mapa</h2>
+          </div>
+          <div id="mapa-zonas" class="zonas-map-box"></div>
+          <div class="bars-legend">
+            <span class="legend-item"><i class="dot red"></i> Zona roja validada</span>
+            <span class="legend-item"><i class="dot red" style="opacity: 0.45;"></i> Zona roja en revisión</span>
+          </div>
+        </article>
+
+        <!-- FILTROS Y TABLA POR ZONA -->
+        <div>
+          <section class="card zonas-filters">
+            <div class="filter-field">
+              <label for="filtro-zona-texto">Buscar</label>
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="text" id="filtro-zona-texto" placeholder="Buscar por ID o ubicación" />
+              </div>
+            </div>
+
+            <div class="filter-field">
+              <label for="filtro-zona-estado">Estado</label>
+              <select id="filtro-zona-estado">
+                <option value="">Todos</option>
+                <option value="Validada">Validada</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="Rechazada">Rechazada</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filtro-zona-nombre">Zona</label>
+              <select id="filtro-zona-nombre">
+                <option value="">Todas</option>
+            </select>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Zona</th>
+                    <th>Reportes</th>
+                    <th>Estados</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-zonas-body"></tbody>
+              </table>
+            </div>
+            <p id="contador-zonas" class="table-footer">Mostrando 0 zonas</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- VENTANITA EMERGENTE (VER REPORTES DE LA ZONA Y VALIDAR/RECHAZAR) -->
+  <dialog id="modal-zona" class="app-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-zona-titulo" class="modal-title">Detalle de Zona</h2>
+        <button type="button" id="btn-cerrar-modal-zona" class="modal-close" aria-label="Cerrar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <p class="detail-label">Macrodistrito / Zona</p>
+          <p id="modal-zona-nombre">—</p>
+        </div>
+        <div>
+          <p class="detail-label">Total de reportes asociados</p>
+          <p id="modal-zona-total">—</p>
+        </div>
+      </div>
+
+      <p class="detail-label" style="margin-bottom: 8px;">Reportes individuales recibidos en esta zona</p>
+      <div id="modal-zona-lista" class="zone-reports-list"></div>
+
+      <form id="form-gestion-zona" class="modal-form">
+        <div class="filter-field">
+          <label for="modal-zona-estado-select">Dictamen de Zona de Riesgo</label>
+          <select id="modal-zona-estado-select">
+            <option value="Validada">Validada (Mostrar en mapa como zona roja)</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Rechazada">Rechazada (Descartar alerta)</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-modal-zona" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary" style="padding: 0 20px;">Guardar dictamen</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/zonas.js"></script>
+</body>
+</html>
