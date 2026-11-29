@@ -45,6 +45,7 @@ public class SeguridadConfig {
             .authorizeHttpRequests(reglas -> reglas
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/catalogos").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/reportes")
                     .hasAuthority("SCOPE_reportes:leer:todos")
                 .requestMatchers(HttpMethod.POST, "/api/reportes")

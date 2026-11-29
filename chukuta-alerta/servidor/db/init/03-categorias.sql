@@ -1,0 +1,10 @@
+SET NAMES utf8mb4;
+USE chukuta_db;
+UPDATE categoria SET nombre = 'Alumbrado' WHERE id_categoria = 1;
+UPDATE categoria SET nombre = 'Vías públicas' WHERE id_categoria = 2;
+UPDATE categoria SET nombre = 'Limpieza' WHERE id_categoria = 3;
+UPDATE categoria SET nombre = 'Otros' WHERE id_categoria = 4;
+UPDATE categoria SET nombre = 'Robos y asaltos' WHERE id_categoria = 5;
+UPDATE categoria SET nombre = 'Acoso o agresiones' WHERE id_categoria = 6;
+UPDATE categoria SET nombre = 'Falta de seguridad' WHERE id_categoria = 7;
+UPDATE categoria SET nombre = 'Otros' WHERE id_categoria = 8;
