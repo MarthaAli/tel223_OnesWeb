@@ -1,0 +1,40 @@
+services:
+  db:
+    build:
+      context: ./db
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_DB: chukuta_app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_CLAVE}
+    volumes:
+      - datos_app:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://app:${DB_CLAVE}@db:5432/chukuta_app
+    volumes:
+      - archivos_app:/app/uploads
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  proxy:
+    build:
+      context: ./proxy
+      dockerfile: Dockerfile
+    ports:
+      - "8082:80"
+    volumes:
+      - archivos_app:/usr/share/nginx/uploads:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  datos_app:
+  archivos_app:
