@@ -1,0 +1,35 @@
+services:
+  db:
+    build:
+      context: ./db
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_DB: chukuta_alerta
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_CLAVE}
+    volumes:
+      - datos_web:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://app:${DB_CLAVE}@db:5432/chukuta_alerta
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: servicios_web/web/Dockerfile
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  datos_web:
