@@ -31,17 +31,28 @@ public class ClienteServicios {
     }
 
     public HttpResponse<byte[]> consultar(String servicio) {
-        HttpRequest peticion = HttpRequest.newBuilder()
+        return consultar(servicio, null);
+    }
+
+    public HttpResponse<byte[]> consultar(String servicio, String token) {
+        HttpRequest.Builder peticion = HttpRequest.newBuilder()
             .uri(catalogo.obtenerUrl(servicio))
             .timeout(configuracion.timeoutRespuesta())
             .header("Accept", "application/json")
-            .GET()
-            .build();
+            .GET();
 
-        return ejecutar(peticion);
+        if (token != null && !token.isBlank()) {
+            peticion.header("Authorization", "Bearer " + token);
+        }
+
+        return ejecutar(peticion.build());
     }
 
     public HttpResponse<byte[]> crear(String servicio, byte[] cuerpo) {
+        return crear(servicio, cuerpo, null);
+    }
+
+    public HttpResponse<byte[]> crear(String servicio, byte[] cuerpo, String token) {
         if (cuerpo.length > 10 * 1024 * 1024) {
             throw new IntegracionException(
                 HttpStatus.PAYLOAD_TOO_LARGE,
@@ -50,15 +61,18 @@ public class ClienteServicios {
             );
         }
 
-        HttpRequest peticion = HttpRequest.newBuilder()
+        HttpRequest.Builder peticion = HttpRequest.newBuilder()
             .uri(catalogo.obtenerUrl(servicio))
             .timeout(configuracion.timeoutRespuesta())
             .header("Accept", "application/json")
             .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofByteArray(cuerpo))
-            .build();
+            .POST(HttpRequest.BodyPublishers.ofByteArray(cuerpo));
 
-        return ejecutar(peticion);
+        if (token != null && !token.isBlank()) {
+            peticion.header("Authorization", "Bearer " + token);
+        }
+
+        return ejecutar(peticion.build());
     }
 
     private HttpResponse<byte[]> ejecutar(HttpRequest peticion) {

@@ -6,6 +6,8 @@ import java.io.IOException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,8 +23,8 @@ public class ReportesController {
     }
 
     @GetMapping(value = "/api/reportes", produces = "application/json")
-    public ResponseEntity<JsonNode> listar() {
-        var respuesta = cliente.consultar("reportes");
+    public ResponseEntity<JsonNode> listar(@AuthenticationPrincipal Jwt token) {
+        var respuesta = cliente.consultar("reportes", token.getTokenValue());
         int codigo = respuesta.statusCode();
 
         if (codigo == 204) {

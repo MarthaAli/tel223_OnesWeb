@@ -6,9 +6,11 @@ x-registros: &registros
 
 services:
   core:
+    env_file:
+      - .env.coreauth
     environment:
-      REPORTES_URL: ${REPORTES_URL:-}
-      REPORTES_CREAR_URL: ${REPORTES_CREAR_URL:-}
+      REPORTES_URL: http://backend:8000/api/reportes
+      REPORTES_CREAR_URL: http://backend:8000/api/reportes
       ZONAS_URL: ${ZONAS_URL:-}
       JWT_ISSUER: ${JWT_ISSUER:-}
       JWT_JWKS_URI: ${JWT_JWKS_URI:-}

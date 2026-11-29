@@ -3,7 +3,8 @@ package bo.onesweb.core;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import java.io.IOException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -32,8 +33,16 @@ public class CrearReporteController {
         produces = "application/json"
     )
     public ResponseEntity<JsonNode> crear(
-        @Valid @RequestBody SolicitudReporte solicitud
+        @RequestBody JsonNode solicitud,
+        @AuthenticationPrincipal Jwt token
     ) {
+        if (solicitud == null || !solicitud.isObject()) {
+            throw new IntegracionException(
+                HttpStatus.BAD_REQUEST,
+                "datos_mal_formados",
+                "El reporte debe ser un objeto JSON"
+            );
+        }
         byte[] cuerpo;
 
         try {
@@ -46,7 +55,7 @@ public class CrearReporteController {
             );
         }
 
-        var respuesta = cliente.crear("reportes-creacion", cuerpo);
+        var respuesta = cliente.crear("reportes-creacion", cuerpo, token.getTokenValue());
         int codigo = respuesta.statusCode();
 
         if (codigo != 201) {
