@@ -535,3 +535,79 @@ def resumen_dashboard():
         "reportes_por_zona": por_zona,
         "zonas_rojas_validadas": zonas_validadas,
     }
+
+# ============================================================================
+# SERVICIO DE GEOLOCALIZACIÓN (PUNTOS CERCANOS Y DIRECCIÓN OSM)
+# ============================================================================
+@app.get("/api/geo/cercanos")
+def puntos_cercanos(lat: float, lng: float, radio_km: float = 2.0):
+    with conexion() as db:
+        with db.cursor() as cursor:
+            cursor.execute(
+                """SELECT id_reporte_urbano AS id, codigo, 'REPORTE' AS tipo, descripcion,
+                          CAST(latitud AS DOUBLE) AS latitud, CAST(longitud AS DOUBLE) AS longitud,
+                          direccion_osm,
+                          ROUND(6371 * ACOS(
+                              COS(RADIANS(%s)) * COS(RADIANS(latitud)) *
+                              COS(RADIANS(longitud) - RADIANS(%s)) +
+                              SIN(RADIANS(%s)) * SIN(RADIANS(latitud))
+                          ), 3) AS distancia_km
+                   FROM reporte_urbano
+                   HAVING distancia_km <= %s
+                   ORDER BY distancia_km ASC""",
+                (lat, lng, lat, radio_km),
+            )
+            reportes = cursor.fetchall()
+
+            cursor.execute(
+                """SELECT id_zona_roja AS id, codigo, 'ZONA_ROJA' AS tipo, descripcion,
+                          CAST(latitud AS DOUBLE) AS latitud, CAST(longitud AS DOUBLE) AS longitud,
+                          direccion_osm,
+                          ROUND(6371 * ACOS(
+                              COS(RADIANS(%s)) * COS(RADIANS(latitud)) *
+                              COS(RADIANS(longitud) - RADIANS(%s)) +
+                              SIN(RADIANS(%s)) * SIN(RADIANS(latitud))
+                          ), 3) AS distancia_km
+                   FROM zona_roja
+                   WHERE id_estado = 5
+                   HAVING distancia_km <= %s
+                   ORDER BY distancia_km ASC""",
+                (lat, lng, lat, radio_km),
+            )
+            zonas_rojas = cursor.fetchall()
+
+    return {
+        "centro": {"lat": lat, "lng": lng},
+        "radio_km": radio_km,
+        "reportes_cercanos": reportes,
+        "zonas_rojas_cercanas": zonas_rojas,
+    }
+
+
+@app.get("/api/geo/reverse")
+def geocodificacion_inversa(lat: float, lng: float):
+    import json
+    import urllib.request
+
+    url = f"https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat={lat}&lon={lng}&accept-language=es"
+    req = urllib.request.Request(url, headers={"User-Agent": "ChukutaAlerta-TEL223/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            datos = json.loads(resp.read().decode("utf-8"))
+        addr = datos.get("address", {})
+        barrio = addr.get("suburb") or addr.get("neighbourhood") or addr.get("city_district") or ""
+        return {
+            "latitud": lat,
+            "longitud": lng,
+            "direccion_osm": datos.get("display_name", f"Punto ({lat}, {lng}), La Paz"),
+            "osm_place_id": str(datos.get("place_id", "")),
+            "zona_detectada": barrio,
+        }
+    except Exception:
+        return {
+            "latitud": lat,
+            "longitud": lng,
+            "direccion_osm": f"Punto GPS ({lat}, {lng}), La Paz",
+            "osm_place_id": None,
+            "zona_detectada": None,
+        }
