@@ -94,6 +94,52 @@ function aplicarFiltros() {
   renderizarTabla(filtrados);
 }
 
+const contenedorFoto = document.getElementById("modal-foto");
+let cargaFoto;
+let urlFoto;
+
+function limpiarFoto() {
+  cargaFoto?.abort();
+  if (urlFoto) URL.revokeObjectURL(urlFoto);
+  urlFoto = null;
+  contenedorFoto.replaceChildren();
+}
+
+async function mostrarFoto(rep) {
+  limpiarFoto();
+  if (!rep.foto_url) {
+    contenedorFoto.textContent = "Sin fotografía adjunta en el servidor";
+    return;
+  }
+
+  const solicitud = new AbortController();
+  cargaFoto = solicitud;
+  contenedorFoto.textContent = "Cargando fotografía…";
+  try {
+    const respuesta = await fetch(rep.foto_url, {
+      headers: { Authorization: `Bearer ${sessionStorage.getItem("municipal_token")}` },
+      signal: solicitud.signal,
+      mode: "same-origin",
+      redirect: "error"
+    });
+    if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+    const archivo = await respuesta.blob();
+    if (solicitud.signal.aborted) return;
+    urlFoto = URL.createObjectURL(archivo);
+    const imagen = new Image();
+    imagen.alt = `Fotografía del reporte ${rep.id}`;
+    imagen.onerror = () => {
+      if (!solicitud.signal.aborted) contenedorFoto.textContent = "El archivo no es una imagen legible";
+    };
+    imagen.src = urlFoto;
+    contenedorFoto.replaceChildren(imagen);
+  } catch (error) {
+    if (!solicitud.signal.aborted) contenedorFoto.textContent = `No se pudo cargar la fotografía (${error.message})`;
+  }
+}
+
+modal.addEventListener("close", limpiarFoto);
+
 function abrirModal(id) {
   const rep = reportesData.find((r) => r.id === id);
   if (!rep) return;
@@ -109,6 +155,7 @@ function abrirModal(id) {
   document.getElementById("modal-nota").value = rep.nota || "";
 
   modal.showModal();
+  mostrarFoto(rep);
   window.lucide?.createIcons();
 }
 

@@ -38,6 +38,11 @@ def reportes(categoria: str = "", estado: str = "", zona: str = ""):
         SELECT a.codigo AS id, c.nombre AS categoria, a.descripcion, z.nombre AS ubicacion,
                DATE_FORMAT(a.creado_en,'%%d / %%m / %%Y') AS fecha, e.nombre AS estado,
                CONCAT_WS(' · ',u.telefono,u.nombre) AS contacto,
+               (SELECT ev.url_archivo FROM evidencia ev
+                 WHERE ev.id_reporte_urbano=a.id_reporte_urbano
+                   AND ev.tipo_evidencia='REPORTE_CIUDADANO'
+                   AND ev.url_archivo REGEXP '^/api/integrados/archivos/[0-9a-f]{32}[.](jpe?g|png|webp)$'
+                 ORDER BY ev.id_evidencia LIMIT 1) AS foto_url,
                (SELECT h.observacion_constancia FROM historial_estado h
                  WHERE h.id_reporte_urbano=a.id_reporte_urbano
                  ORDER BY h.id_historial_estado DESC LIMIT 1) AS nota
