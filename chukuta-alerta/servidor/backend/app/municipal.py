@@ -35,7 +35,7 @@ def listar(sql, filtros=()):
 @router.get("/reportes")
 def reportes(categoria: str = "", estado: str = "", zona: str = ""):
     return listar("""
-        SELECT a.codigo AS id, c.nombre AS categoria, a.descripcion, z.nombre AS ubicacion,
+        SELECT a.codigo AS id, c.nombre AS categoria, a.descripcion, COALESCE(z.nombre, 'Sin zona registrada') AS ubicacion,
                DATE_FORMAT(a.creado_en,'%%d / %%m / %%Y') AS fecha, e.nombre AS estado,
                CONCAT_WS(' · ',u.telefono,u.nombre) AS contacto,
                (SELECT ev.url_archivo FROM evidencia ev
@@ -47,8 +47,9 @@ def reportes(categoria: str = "", estado: str = "", zona: str = ""):
                  WHERE h.id_reporte_urbano=a.id_reporte_urbano
                  ORDER BY h.id_historial_estado DESC LIMIT 1) AS nota
         FROM reporte_urbano a JOIN categoria c USING(id_categoria)
-        JOIN zona z ON z.id_zona=a.id_zona JOIN estado e USING(id_estado)
+        JOIN estado e ON e.id_estado=a.id_estado
         JOIN usuario u ON u.id_usuario=a.id_usuario
+        LEFT JOIN zona z ON z.id_zona=u.id_zona
     """, (("c.nombre", categoria), ("e.nombre", estado), ("z.nombre", zona)))
 
 
