@@ -1,169 +1,364 @@
-# Ones Web — Core de integración
 
-Backend Java 21 con Spring Boot, Nginx y Docker Compose.
-Base preparada para integrar los servicios del equipo.
-La integración con el proveedor de identidad y los servicios reales está pendiente.
+# CHUKUTA ALERTA — Instalación del servidor
 
-## Componentes
+Plataforma de reportes urbanos y zonas de riesgo. Nginx recibe las solicitudes HTTP y las dirige al core Java o al backend FastAPI según la ruta solicitada. FastAPI utiliza MySQL 8.0 como motor de base de datos. El portal municipal y la aplicación móvil Flutter consumen la API sin acceder directamente a MySQL.
 
-- gateway: Nginx sin root; recibe las peticiones y dirige /api/ al core.
-- core: valida solicitudes, verifica JWT y consulta servicios configurados.
-- ones-web-net: red Docker compartida por estos contenedores.
+La infraestructura utiliza un archivo Compose unificado que integra Nginx, Spring Boot, FastAPI, MySQL y Uptime Kuma. Este último permite supervisar la disponibilidad de los servicios mediante monitores y una página de estado.
 
-El core no publica un puerto directamente al host.
-El gateway escucha en 127.0.0.1:8080 dentro del servidor Ubuntu.
+## 1. Requisitos
 
-## Arranque
+- Ubuntu.
+- Docker Engine.
+- Docker Compose v2.24.4 o posterior.
+- Git.
+- Python 3.
+- OpenSSL.
+- Acceso a las imágenes de contenedores.
+- dnsmasq para el servicio DNS del servidor.
 
-Requiere Docker Engine y Docker Compose 2.24.4 o posterior.
+La dirección IP de referencia es `10.0.2.15`. Debe adaptarse a la configuración real de la red.
 
-Desde la carpeta del proyecto:
+## 2. Obtención del proyecto
 
-    [ -f .env ] || (umask 077; cp .env.example .env)
-    chmod 600 .env
-    sudo docker compose up -d --build --wait
+Clonar el repositorio:
 
-Compose combina automáticamente compose.yaml y compose.override.yaml.
-Utilizar ambos archivos para conservar las restricciones de seguridad.
+```bash
+git clone https://github.com/MarthaAli/tel223_OnesWeb.git
+cd tel223_OnesWeb/chukuta-alerta/servidor
+```
 
-Para detener los contenedores:
+Todos los comandos de despliegue deben ejecutarse desde el directorio `chukuta-alerta/servidor`, utilizando Bash.
 
-    sudo docker compose stop
+Si el usuario no dispone de permisos para utilizar Docker, ejecutar los comandos correspondientes con `sudo`.
 
-Para iniciarlos nuevamente:
+## 3. Configuración inicial
 
-    sudo docker compose up -d --wait
+### 3.1. Archivos de entorno
 
-## Configuración
+En una instalación nueva, crear los archivos locales a partir de las plantillas, sin sobrescribir configuraciones existentes:
 
-Editar .env únicamente en el servidor.
+```bash
+umask 077
 
-| Variable | Contenido |
-| --- | --- |
-| REPORTES_URL | URL completa de la operación GET del servicio de reportes |
-| REPORTES_CREAR_URL | URL completa de la operación POST del servicio de reportes |
-| ZONAS_URL | Reservada para la futura integración de zonas |
-| JWT_ISSUER | Emisor exacto de los tokens; URL HTTPS |
-| JWT_JWKS_URI | URL HTTPS de las claves públicas del proveedor de identidad |
-| JWT_AUDIENCE | Audiencia que identifica esta API en los tokens |
+for f in .env .env.db .env.backend .env.coreauth; do
+  [ -e "$f" ] || cp "$f.example" "$f"
+  chmod 600 "$f"
+done
+```
 
-Las URLs de servicios admiten HTTP o HTTPS, sin credenciales,
-parámetros de consulta ni fragmentos en la URL configurada.
-Dentro de Docker se utilizan nombres de servicio y puertos internos.
+Los archivos de configuración cumplen las siguientes funciones:
 
-Después de modificar .env:
+| Archivo | Función |
+|---|---|
+| `.env` | Variables generales de configuración de Compose. |
+| `.env.db` | Configuración y credenciales de MySQL. |
+| `.env.backend` | Configuración de FastAPI, conexión a MySQL y autenticación JWT. |
+| `.env.coreauth` | Configuración del servicio Java y validación de tokens JWT. |
 
-    sudo docker compose up -d --wait core
+Las plantillas con extensión `.example` pueden almacenarse en el repositorio. Los archivos de entorno reales deben mantenerse fuera del control de versiones.
 
-Si falta algún dato de identidad, ningún token será aceptado.
-Las claves privadas del proveedor de identidad no pertenecen a este proyecto.
+### 3.2. Configuración de MySQL
 
-## API disponible
+Editar los archivos `.env.db` y `.env.backend`.
 
-| Método | Ruta | Acceso |
-| --- | --- | --- |
-| GET | /api/health | Público |
-| GET | /api/reportes | Permiso reportes:leer:todos |
-| POST | /api/reportes | Permiso reportes:crear |
+Establecer una contraseña aleatoria para la cuenta de aplicación, utilizando el mismo valor en las variables `MYSQL_PASSWORD` y `DB_PASSWORD`.
 
-El token se envía mediante Authorization: Bearer.
-Los permisos se obtienen de scope o scp.
-El permiso de lectura global debe reservarse a usuarios autorizados
-para consultar todos los reportes.
+Establecer una contraseña diferente para `MYSQL_ROOT_PASSWORD`.
 
-Se verifican firma, emisor, audiencia, sujeto y fechas.
-Se admiten firmas RS256 y ES256, y tipos JWT o at+jwt.
-Los tokens deben contener sub, aud, iss, iat y exp.
-Se contempla una tolerancia de reloj de 30 segundos.
+Mantener los nombres de la base de datos y del usuario coherentes entre ambos archivos.
 
-Las demás rutas quedan denegadas.
-Configurar ZONAS_URL no crea una ruta de zonas automáticamente.
+Para generar contraseñas aleatorias:
 
-El servicio de reportes debe responder:
-- GET: 200 con JSON, o 204 sin contenido.
-- POST: 201 con un objeto JSON de confirmación.
+```bash
+openssl rand -hex 32
+```
 
-## Datos del reporte
+No publicar los valores reales en capturas, documentación ni commits.
 
-- idCliente: UUID obligatorio.
-- categoria: texto obligatorio, máximo 80 caracteres.
-- descripcion: texto obligatorio, máximo 2000 caracteres.
-- fecha: fecha y hora ISO 8601 con zona/desplazamiento.
-- ubicacion: latitud, longitud y precisionMetros.
-- evidencias: entre 1 y 3 objetos.
+### 3.3. Configuración de autenticación JWT
 
-Latitud: entre -90 y 90.
-Longitud: entre -180 y 180.
-Precisión: desde 0 hasta menos de 10 metros.
+Generar una clave textual aleatoria:
 
-Cada evidencia contiene:
-- tipo: texto obligatorio, máximo 32 caracteres.
-- formato: tipo MIME, máximo 80 caracteres.
-- contenidoBase64: Base64 válido, máximo 3 MiB decodificados.
+```bash
+openssl rand -hex 32
+```
 
-El cuerpo JSON completo admite hasta 10 MiB, incluyendo Base64.
-El core valida codificación y tamaño; el servicio que almacene
-los archivos debe validar también su contenido y formatos permitidos.
+Colocar el valor generado en la variable `PERFIL_JWT_KEY` del archivo `.env.backend`.
 
-## Protección y límites
+En `.env.coreauth`, la variable `PERFIL_JWT_KEY_B64` debe contener la representación Base64 de los bytes UTF-8 de esa misma clave textual, sin salto de línea.
 
-- Contenedores sin root, sin capacidades adicionales y con raíz de solo lectura.
-- Directorios temporales y registros con tamaño limitado.
-- Límites de memoria, CPU y procesos.
-- Nginx: 10 peticiones por segundo por IP, con ráfagas de hasta 20 excedentes.
-- Nginx: hasta 20 conexiones activas contabilizadas por IP.
-- Core: hasta 4 solicitudes simultáneas, con excepción de GET /api/health.
-- JSON: se rechazan campos desconocidos, duplicados y contenido adicional.
-- JSON: límites de tamaño, longitud de valores y profundidad.
-- Consultas a servicios con tiempos de espera y respuestas limitadas.
-- Los POST no tienen reintentos implementados por la aplicación.
+La conversión puede realizarse localmente mediante:
 
-Las conexiones que compartan una IP, por NAT o túneles, compartirán
-los límites por IP.
+```bash
+printf %s "$CLAVE" | base64 -w0
+```
 
-## Integración pendiente
+La variable `CLAVE` debe contener previamente el valor textual generado.
 
-Solicitar por cada servicio:
-1. Imagen Docker o Dockerfile y sus instrucciones de arranque.
-2. Nombre del servicio, puerto interno y ruta de salud.
-3. Rutas, métodos, cuerpos JSON y códigos de respuesta.
-4. Nombres de variables necesarias, sin compartir valores secretos.
-5. Mecanismo de autenticación y reglas de acceso.
+FastAPI firma los tokens mediante HS256 y el core Java valida la firma, el emisor `chukuta-login` y la audiencia `chukuta-perfil`.
 
-Antes de habilitar servicios reales, acordar y adaptar:
-- La autenticación entre servicios y la propagación de identidad.
-  El cliente HTTP actual no reenvía el token ni la identidad del usuario.
-- La comprobación de propiedad de los recursos y permisos específicos.
-- La persistencia y deduplicación de idCliente.
-- Los formatos y almacenamiento seguro de evidencias.
-- Los contratos de respuestas, filtros y paginación.
-- El frontend, HTTPS y la configuración de red y DNS para otros equipos.
+No se requiere un proveedor OIDC externo para el decodificador HS256 utilizado actualmente.
 
-El core no implementa actualmente login, base de datos ni almacenamiento
-persistente de reportes.
+Ambas representaciones de la clave deben mantenerse privadas.
 
-## Git y secretos
+## 4. Infraestructura de contenedores
 
-Nunca guardar en Git:
-- .env ni archivos con credenciales.
-- Contraseñas, tokens o claves privadas.
-- Directorios .ssh o secrets.
+El archivo `compose.yaml` centraliza la configuración de los servicios:
 
-.env.example contiene únicamente nombres y valores vacíos.
+| Servicio | Responsabilidad |
+|---|---|
+| Nginx | Gateway HTTP y distribución de solicitudes. |
+| Spring Boot | Servicio core y validación de autenticación. |
+| FastAPI | API REST y operaciones de la plataforma. |
+| MySQL 8.0 | Persistencia de información. |
+| Uptime Kuma | Monitorización de disponibilidad. |
 
-infra/ssh/00-ones-web.conf conserva las reglas SSH de esta VM.
-Antes de aplicarlas en otro servidor, adaptar AllowUsers y comprobar
-que el usuario autorizado puede entrar con su llave.
+Los servicios se comunican mediante las redes internas definidas en Docker Compose.
 
-## Estado de validación
+El backend utiliza MySQL para almacenar y consultar información. Los clientes consumen los servicios a través del gateway, evitando conexiones directas a la base de datos.
 
-Las imágenes se construyeron y los contenedores alcanzaron Healthy.
-La ruta de salud indica que el proceso responde; no comprueba servicios externos.
-La integración de identidad, permisos y servicios reales requiere validación
-cuando estén disponibles sus configuraciones y contratos.
+## 5. Preparación de Uptime Kuma
 
-## Referencias
+Uptime Kuma utiliza un volumen externo denominado `chukuta-monitoreo_kuma_data`.
 
-- https://docs.docker.com/compose/
-- https://docs.spring.io/spring-security/reference/6.5/servlet/oauth2/resource-server/jwt.html
-- https://nginx.org/en/docs/
+Antes de iniciar los contenedores, comprobar si el volumen existe. En una instalación nueva, crearlo únicamente cuando sea necesario:
+
+```bash
+docker volume inspect chukuta-monitoreo_kuma_data >/dev/null 2>&1 || docker volume create chukuta-monitoreo_kuma_data
+```
+
+Este volumen permite conservar la configuración de los monitores y su historial independientemente del ciclo de vida del contenedor.
+
+No eliminar el volumen durante las operaciones habituales de mantenimiento.
+
+## 6. Arranque y verificación
+
+Definir el comando correspondiente al Compose unificado:
+
+```bash
+C=(docker compose -f compose.yaml)
+```
+
+Validar la configuración:
+
+```bash
+"${C[@]}" config --quiet
+```
+
+Construir e iniciar los servicios:
+
+```bash
+"${C[@]}" up -d --build --wait
+```
+
+Comprobar el estado de los contenedores:
+
+```bash
+"${C[@]}" ps
+```
+
+Verificar el endpoint de salud integrado:
+
+```bash
+curl -i http://127.0.0.1:8080/api/integrados/health
+```
+
+La respuesta esperada es HTTP 200 y un estado que indique que la base de datos se encuentra conectada.
+
+Comprobar que los contenedores estén operativos y que MySQL y FastAPI no publiquen directamente sus puertos al host.
+
+La inicialización SQL se ejecuta al crear un volumen MySQL vacío. No eliminar volúmenes ni volver a ejecutar los scripts iniciales sobre bases de datos existentes sin realizar previamente una copia de seguridad.
+
+Modificar las contraseñas de una base de datos existente requiere actualizar las cuentas correspondientes en MySQL, además de los archivos de entorno.
+
+## 7. Configuración del servicio DNS
+
+El servicio DNS del servidor utiliza dnsmasq.
+
+La configuración del proyecto se encuentra en:
+
+```text
+infra/dns/chukuta.conf
+```
+
+Revisar la dirección IP y la interfaz de red antes de instalar o actualizar la configuración de dnsmasq.
+
+Configurar el cliente para utilizar la dirección IP del servidor como DNS.
+
+Verificar la resolución de nombres:
+
+```bash
+dig @10.0.2.15 portal.repomunicipal.test
+```
+
+```bash
+dig @10.0.2.15 api-reportes.repomunicipal.test
+```
+
+Sustituir `10.0.2.15` por la dirección IP real del servidor cuando corresponda.
+
+La resolución correcta de un nombre DNS no garantiza por sí sola la disponibilidad del servicio HTTP asociado. Ambas funcionalidades deben verificarse de forma independiente.
+
+## 8. Acceso a los servicios
+
+### 8.1. Portal municipal
+
+```text
+http://portal.repomunicipal.test:8080/municipal/dashboard.html
+```
+
+La dirección IP y el puerto del servidor deben ser alcanzables desde el equipo cliente.
+
+Utilizar las cuentas de prueba proporcionadas de forma privada.
+
+### 8.2. API REST
+
+La API se consume a través del gateway Nginx.
+
+El endpoint de diagnóstico integrado puede consultarse desde el servidor mediante:
+
+```text
+http://127.0.0.1:8080/api/integrados/health
+```
+
+### 8.3. Aplicación móvil
+
+La aplicación Flutter debe utilizar una dirección del servidor alcanzable desde el dispositivo móvil.
+
+No utilizar `127.0.0.1` como dirección del servidor desde un dispositivo móvil físico, ya que esta dirección representa al propio dispositivo.
+
+La aplicación se comunica con la API mediante solicitudes HTTP y no establece conexiones directas con MySQL.
+
+### 8.4. Uptime Kuma
+
+La interfaz de monitorización está disponible desde el servidor en:
+
+```text
+http://127.0.0.1:3001
+```
+
+La página de estado configurada para el proyecto se encuentra en:
+
+```text
+http://127.0.0.1:3001/status/chukuta
+```
+
+En una instalación nueva, configurar los monitores correspondientes a:
+
+- Portal web.
+- Backend.
+- Servicio de autenticación.
+
+Posteriormente, crear la página de estado con el identificador `chukuta` e incorporar los monitores correspondientes.
+
+Verificar que los monitores reflejen el estado real de los servicios.
+
+El estado operativo actual no debe confundirse con el porcentaje histórico de disponibilidad registrado por Uptime Kuma.
+
+## 9. Operación y mantenimiento
+
+Los siguientes comandos utilizan la variable `C` definida en el apartado de arranque. Si se abre una nueva terminal, definirla nuevamente:
+
+```bash
+C=(docker compose -f compose.yaml)
+```
+
+### Consultar el estado de los contenedores
+
+```bash
+"${C[@]}" ps
+```
+
+### Consultar los registros generales
+
+```bash
+"${C[@]}" logs --tail=50
+```
+
+### Consultar los registros del gateway y backend
+
+```bash
+"${C[@]}" logs --tail=30 gateway backend
+```
+
+### Reiniciar un servicio
+
+Por ejemplo, para reiniciar el backend:
+
+```bash
+"${C[@]}" restart backend
+```
+
+### Detener los servicios sin eliminar los datos
+
+```bash
+"${C[@]}" stop
+```
+
+### Iniciar nuevamente los servicios
+
+```bash
+"${C[@]}" start
+```
+
+No utilizar comandos que eliminen volúmenes persistentes como parte del mantenimiento habitual.
+
+## 10. Pruebas y diagnóstico
+
+Consultar el documento [PRUEBAS.md](PRUEBAS.md) para realizar las verificaciones de funcionamiento e integridad de la base de datos.
+
+El archivo [pruebas_bd.sql](pruebas_bd.sql) contiene consultas destinadas a comprobar la estructura, las relaciones y la integridad de la información almacenada en MySQL.
+
+Ante una falla, seguir el siguiente orden de diagnóstico:
+
+1. Comprobar el estado de los contenedores.
+2. Revisar los registros del servicio afectado.
+3. Verificar la conectividad y resolución DNS.
+4. Comprobar el endpoint de salud del backend.
+5. Verificar la conexión con MySQL.
+6. Revisar los monitores de Uptime Kuma.
+7. Aplicar la corrección correspondiente.
+8. Comprobar nuevamente el funcionamiento del servicio.
+
+Las consultas y verificaciones deben ejecutarse sobre el entorno desplegado para obtener evidencias reales de funcionamiento.
+
+## 11. Seguridad
+
+- No versionar archivos de entorno reales, contraseñas, tokens, claves privadas ni copias de datos sensibles.
+- Utilizar las plantillas `.example` como referencia de configuración.
+- Mantener permisos restringidos sobre los archivos de entorno.
+- Utilizar contraseñas diferentes para la administración de MySQL y la cuenta de aplicación.
+- Mantener coherencia entre las claves JWT utilizadas por FastAPI y Spring Boot.
+- Evitar la exposición directa de MySQL y FastAPI hacia los clientes.
+- Revisar y cambiar las contraseñas de las cuentas iniciales de demostración antes de exponer el sistema.
+- Restringir el acceso administrativo a Uptime Kuma.
+- Realizar copias de seguridad antes de modificar datos persistentes.
+- Revisar las carpetas históricas y el historial Git para identificar posibles credenciales previamente publicadas.
+
+La incorporación de plantillas seguras y reglas de exclusión en `.gitignore` no elimina automáticamente los secretos que pudieran haberse publicado anteriormente.
+
+El uso de HTTP sin TLS se limita al entorno académico y de laboratorio controlado. Un despliegue en producción requiere HTTPS, certificados válidos y medidas adicionales de protección.
+
+## 12. Archivos principales de documentación
+
+| Archivo | Descripción |
+|---|---|
+| `README.md` | Instalación, configuración y operación del servidor. |
+| `compose.yaml` | Orquestación unificada de los servicios. |
+| `.env.example` | Plantilla de configuración general. |
+| `.env.db.example` | Plantilla de configuración de MySQL. |
+| `.env.backend.example` | Plantilla de configuración de FastAPI. |
+| `.env.coreauth.example` | Plantilla de configuración del core Java. |
+| `.gitignore` | Exclusión de archivos locales y sensibles del control de versiones. |
+| `PRUEBAS.md` | Procedimiento de validación y pruebas. |
+| `pruebas_bd.sql` | Consultas SQL de verificación de integridad. |
+
+## 13. Contexto académico
+
+CHUKUTA ALERTA es un proyecto desarrollado para la asignatura TEL223 — Servicios de Internet e Intranet.
+
+El proyecto integra servicios web, API REST, autenticación, bases de datos, resolución DNS, contenedores, aplicaciones cliente y monitorización de disponibilidad dentro de una infraestructura centralizada.
+
+Repositorio del proyecto:
+
+https://github.com/MarthaAli/tel223_OnesWeb
